@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Орбитальный резонанс — Интерактивный симулятор</title>
+    <style>
+        :root {
+            --bg-dark: #060913;
+            --panel-bg: rgba(15, 22, 42, 0.88);
+            --border-color: rgba(99, 179, 237, 0.25);
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.4);
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .screen {
+            display: none;
+            min-height: 100vh;
+            animation: fadeIn 0.35s ease;
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ================= 1. ТИТУЛЬНАЯ СТРАНИЦА ================= */
+        #screen-title {
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+            position: relative;
+            background: radial-gradient(circle at center, #111c3a 0%, #060913 75%);
+            overflow: hidden;
+        }
+
+        .bg-orbits {
+            position: absolute;
+            width: 620px;
+            height: 620px;
+            border: 1px dashed rgba(56, 189, 248, 0.16);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: spin 60s linear infinite;
+        }
+        .bg-orbits::before {
+            content: '';
+            position: absolute;
+            inset: 85px;
+            border: 1px solid rgba(168, 85, 247, 0.16);
+            border-radius: 50%;
+        }
+        .bg-orbits::after {
+            content: '';
+            position: absolute;
+            inset: 170px;
+            border: 1px dotted rgba(56, 189, 248, 0.2);
+            border-radius: 50%;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        .title-content {
+            z-index: 2;
+            max-width: 780px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 16px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            color: var(--accent);
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+        }
+
+        h1.hero-title {
+            font-size: clamp(2.6rem, 6vw, 4.6rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #7dd3fc 50%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1.2rem;
+            line-height: 1.1;
+        }
+
+        .hero-subtitle {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            line-height: 1.65;
+            margin-bottom: 3rem;
+        }
+
+        .title-buttons {
+            display: flex;
+            gap: 1.2rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-main {
+            padding: 16px 32px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #060913;
+            box-shadow: 0 0 25px var(--accent-glow);
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 35px rgba(56, 189, 248, 0.7);
+        }
+
+        .btn-secondary {
+            background: rgba(30, 41, 59, 0.85);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+        .btn-secondary:hover {
+            background: rgba(51, 65, 85, 0.95);
+            border-color: var(--accent);
+            transform: translateY(-3px);
+        }
+
+        /* ================= 2. СТРАНИЦА ТЕОРИИ ================= */
+        #screen-theory {
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1.5rem 4rem;
+            background: radial-gradient(circle at top, #0f172a 0%, #060913 100%);
+        }
+
+        .top-nav {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .btn-back {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+        .btn-back:hover {
+            background: rgba(56, 189, 248, 0.15);
+        }
+
+        .theory-container {
+            max-width: 960px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+        }
+
+        .theory-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            line-height: 1.75;
+        }
+
+        .theory-card h2 {
+            color: var(--accent);
+            margin-bottom: 1rem;
+            font-size: 1.45rem;
+        }
+
+        .theory-card p {
+            color: #cbd5e1;
+            margin-bottom: 1rem;
+        }
+
+        .analogy-box {
+            background: rgba(56, 189, 248, 0.06);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            border-radius: 12px;
+            padding: 1.2rem 1.4rem;
+            margin: 1rem 0;
+        }
+        .analogy-box strong {
+            color: #7dd3fc;
+        }
+
+        .tug-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+            margin: 1.2rem 0;
+        }
+        .tug-card {
+            background: rgba(15, 23, 42, 0.85);
+            border-radius: 12px;
+            padding: 1.2rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .tug-card.ahead {
+            border-top: 3px solid #f87171;
+        }
+        .tug-card.behind {
+            border-top: 3px solid #4ade80;
+        }
+        .tug-card h4 {
+            font-size: 1.05rem;
+            margin-bottom: 0.5rem;
+            color: #f8fafc;
+        }
+        .tug-card p {
+            font-size: 0.92rem;
+            margin: 0;
+            color: #cbd5e1;
+        }
+
+        .step-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            margin: 1rem 0;
+        }
+        .step-list li {
+            background: rgba(15, 23, 42, 0.7);
+            padding: 0.9rem 1.2rem;
+            border-radius: 10px;
+            border-left: 3px solid #a855f7;
+            color: #cbd5e1;
+        }
+        .step-list li b {
+            color: #f8fafc;
+        }
+
+        .formula-box {
+            background: rgba(6, 9, 19, 0.85);
+            border-left: 4px solid var(--accent);
+            padding: 1.2rem 1.5rem;
+            margin: 1.2rem 0;
+            border-radius: 0 10px 10px 0;
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+            font-size: 1.28rem;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .formula-desc {
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .theory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.2rem;
+            margin-top: 1rem;
+        }
+
+        .mini-card {
+            background: rgba(30, 41, 59, 0.55);
+            padding: 1.2rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .mini-card h3 {
+            color: #7dd3fc;
+            font-size: 1.08rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* ================= 3. СИМУЛЯТОР (ПРИМЕРЫ) ================= */
+        #screen-sim {
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sim-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 18px;
+            background: rgba(10, 15, 28, 0.96);
+            border-bottom: 1px solid var(--border-color);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: rgba(30, 41, 59, 0.7);
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            padding: 7px 13px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.86rem;
+            transition: 0.2s;
+        }
+        .tab-btn:hover {
+            color: #fff;
+            background: rgba(51, 65, 85, 0.85);
+        }
+        .tab-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--accent);
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+
+        .sim-workspace {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #canvas-container {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at center, #0d152a 0%, #050811 100%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .sidebar {
+            width: 370px;
+            background: var(--panel-bg);
+            border-left: 1px solid var(--border-color);
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(6, 9, 19, 0.65);
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .stat-item span {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        .stat-item strong {
+            font-size: 1.1rem;
+            color: var(--accent);
+        }
+
+        .controls-row {
+            display: flex;
+            gap: 8px;
+        }
+        .ctrl-btn {
+            flex: 1;
+            padding: 8px;
+            background: #1e293b;
+            color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: 0.2s;
+        }
+        .ctrl-btn:hover { background: #334155; }
+        .ctrl-btn.active-sound {
+            background: rgba(34, 197, 94, 0.2);
+            border-color: #22c55e;
+            color: #4ade80;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .control-group label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 6px;
+        }
+        .radio-btn {
+            flex: 1;
+            padding: 6px;
+            font-size: 0.78rem;
+            background: #0f172a;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-muted);
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+        }
+        .radio-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            cursor: pointer;
+        }
+
+        .body-card {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            transition: 0.2s;
+        }
+        .body-card:hover {
+            border-color: rgba(56, 189, 248, 0.45);
+        }
+
+        .body-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .body-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .btn-remove {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border: none;
+            border-radius: 4px;
+            padding: 2px 7px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .btn-remove:hover { background: rgba(239, 68, 68, 0.4); }
+
+        .btn-add-body {
+            width: 100%;
+            padding: 10px;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent);
+            border: 1px dashed var(--accent);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .btn-add-body:hover {
+            background: rgba(56, 189, 248, 0.25);
+        }
+
+        .presets-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .preset-chip {
+            padding: 5px 10px;
+            font-size: 0.78rem;
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #cbd5e1;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .preset-chip:hover {
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        @media (max-width: 850px) {
+            .sim-workspace { flex-direction: column; }
+            .sidebar { width: 100%; height: 48vh; border-left: none; border-top: 1px solid var(--border-color); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= 1. ТИТУЛЬНАЯ СТРАНИЦА ================= -->
+    <section id="screen-title" class="screen active">
+        <div class="bg-orbits"></div>
+        <div class="title-content">
+            <div class="badge">Астрономия и небесная механика</div>
+            <h1 class="hero-title">Орбитальный резонанс</h1>
+            <p class="hero-subtitle">
+                Исследуйте гравитационную гармонию космоса: узнайте, как планеты и спутники синхронизируют свои орбиты, выстраиваются в геометрические мандалы и звучат как космический оркестр.
+            </p>
+            <div class="title-buttons">
+                <button class="btn-main btn-secondary" onclick="showScreen('theory')">
+                    📘 Что это такое и как работает?
+                </button>
+                <button class="btn-main btn-primary" onclick="showScreen('sim')">
+                    🪐 Примеры и симулятор
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= 2. СТРАНИЦА ТЕОРИИ ================= -->
+    <section id="screen-theory" class="screen">
+        <div class="top-nav">
+            <button class="btn-back" onclick="showScreen('title')">← На титульную</button>
+            <button class="btn-main btn-primary" style="padding: 10px 20px; font-size: 0.95rem;" onclick="showScreen('sim')">
+                Перейти к примерам →
+            </button>
+        </div>
+
+        <div class="theory-container">
+            <!-- КАРТОЧКА 1: СУТЬ И АНАЛОГИИ -->
+            <div class="theory-card">
+                <h2>Что такое орбитальный резонанс?</h2>
+                <p>
+                    <strong>Орбитальный резонанс</strong> — это состояние, при котором несколько небесных тел, вращающихся вокруг общего центрального объекта (звезды или планеты-гиганта), регулярно и периодически завершают свои витки вместе в строгом целочисленном соотношении (например, <strong>2:1</strong>, <strong>3:2</strong> или <strong>4:2:1</strong>).
+                </p>
+
+                <div class="analogy-box">
+                    <p style="margin-bottom: 0.6rem;"><strong>🎡 Аналогия 1: Качели на детской площадке</strong><br>
+                    Чтобы раскачать качели высоко, не нужна огромная сила за один раз — достаточно слегка подталкивать их в один и тот же момент каждого качания. В космосе роль руки играет гравитация соседа: даже слабый гравитационный импульс, повторяющийся каждые 2 или 3 оборота в одной и той же точке, за миллионы лет способен перестроить орбиту.</p>
+
+                    <p style="margin-bottom: 0;"><strong>🏃 Аналогия 2: Бегуны на стадионе</strong><br>
+                    Если внутренний бегун пробегает ровно 2 круга за то время, пока внешний пробегает 1 круг (резонанс 2:1), они будут обгонять друг друга <em>всегда на одной и той же отметке стадиона</em>. Если же их угловые скорости (<strong>ω</strong>) несоизмеримы, места встреч каждый раз смещаются по кругу.</p>
+                </div>
+
+                <div class="formula-box">
+                    <div>p · T₁ ≈ q · T₂ &nbsp;&nbsp;или&nbsp;&nbsp; ω₁ / ω₂ = q / p</div>
+                    <div class="formula-desc">Где <b>T₁, T₂</b> — орбитальные периоды тел, <b>ω₁, ω₂</b> — их средние угловые скорости (ω = 2π / T), а <b>p, q</b> — целые числа.</div>
+                </div>
+            </div>
+
+            <!-- КАРТОЧКА 2: КАК ПЛАНЕТЫ ТОЛКАЮТ ДРУГ ДРУГА -->
+            <div class="theory-card">
+                <h2>Кто кого «подталкивает» и как меняются орбиты?</h2>
+                <p>
+                    Часто возникает вопрос: <em>«Неужели одна планета просто швыряет другую, заставляя её ненадолго ускориться? И кто на кого действует сильнее?»</em>
+                </p>
+                <p>
+                    На самом деле <strong>взаимодействуют абсолютно все тела системы одновременно</strong> (сильнее всего, конечно, влияет более массивное тело, но гравитация работает в обе стороны). При регулярных сближениях происходит тонкий обмен орбитальной энергией:
+                </p>
+
+                <div class="tug-grid">
+                    <div class="tug-card ahead">
+                        <h4>⬇️ Тело, которое идёт впереди</h4>
+                        <p>Гравитация соседа, летящего позади, слегка тянет переднее тело <strong>назад</strong>. Из-за этого оно теряет часть орбитальной энергии, <strong>замедляется и смещается на более низкую орбиту</strong> (ближе к звезде).</p>
+                    </div>
+                    <div class="tug-card behind">
+                        <h4>⬆️ Тело, которое идёт позади</h4>
+                        <p>Гравитация переднего соседа, наоборот, тянет отстающее тело <strong>вперёд</strong>. Оно получает дополнительный импульс, <strong>ускоряется и поднимается на более высокую орбиту</strong> (дальше от звезды).</p>
+                    </div>
+                </div>
+
+                <p>
+                    Это происходит <strong>одновременно при каждом сближении</strong>: передний чуть опускается, задний чуть приподнимается. Большинство случайных соотношений орбит нестабильны и со временем «разъезжаются» из-за таких возмущений. Но если тела попали в устойчивый резонанс (как спутники Юпитера <strong>4:2:1</strong> или <strong>Нептун и Плутон 3:2</strong>), эти взаимные подталкивания работают как невидимые рельсы — они не дают телам сбиться с ритма и навсегда <strong>«запирают» систему в резонансе</strong>.
+                </p>
+
+                <ul class="step-list">
+                    <li><b>Вытягивание орбиты (эксцентриситет):</b> Поскольку толчки происходят в одних и тех же точках пространства, круговая орбита слегка вытягивается в эллипс.</li>
+                    <li><b>Либрация (покачивание):</b> Точка встречи двух тел перестаёт блуждать по кругу и лишь плавно покачивается вокруг положения равновесия.</li>
+                    <li><b>Орбитальные мандалы:</b> Если соединять линиями точки каждого сближения (как в нашем симуляторе), возникает идеальная симметричная геометрическая фигура.</li>
+                </ul>
+            </div>
+
+            <!-- КАРТОЧКА 3: МАТЕМАТИКА ОРБИТ -->
+            <div class="theory-card">
+                <h2>Математика орбит: Законы Кеплера и эксцентриситет</h2>
+                <p>
+                    Чтобы рассчитать, на каком расстоянии от звезды должны находиться планеты в резонансе, используется <strong>Третий закон Кеплера</strong>: квадраты периодов обращения пропорциональны кубам больших полуосей их орбит.
+                </p>
+                <div class="formula-box">
+                    <div>(T₂ / T₁)² = (a₂ / a₁)³ &nbsp;&nbsp;⇒&nbsp;&nbsp; a₂ = a₁ · (p / q)^(2/3) &nbsp;&nbsp;или&nbsp;&nbsp; a₂ = a₁ · (ω₁ / ω₂)^(2/3)</div>
+                    <div class="formula-desc">Где <b>a₁, a₂</b> — большие полуоси (средние радиусы) орбит, а <b>ω₁, ω₂</b> — угловые скорости тел.</div>
+                </div>
+                <p>
+                    <strong>Эксцентриситет (e)</strong> показывает, насколько сильно вытянута орбита. При <em>e = 0</em> орбита — идеальная окружность. По <strong>Второму закону Кеплера</strong> (закону площадей), чем сильнее вытянута орбита, тем выше мгновенная угловая скорость <strong>ω</strong> вблизи звезды (в перицентре) и тем медленнее тело движется вдали от неё (в апоцентре).
+                </p>
+                <div class="formula-box">
+                    <div>e = √(1 − b² / a²) &nbsp;&nbsp;(0 ≤ e &lt; 1)</div>
+                    <div class="formula-desc">Где <b>a</b> — большая полуось эллипса, <b>b</b> — малая полуось.</div>
+                </div>
+            </div>
+
+            <!-- КАРТОЧКА 4: ДВА ИСХОДА -->
+            <div class="theory-card">
+                <h2>Два лица резонанса: порядок или хаос?</h2>
+                <div class="theory-grid">
+                    <div class="mini-card">
+                        <h3>🛡️ Стабилизирующий резонанс</h3>
+                        <p style="font-size:0.9rem; margin:0;">Защищает тела от столкновений. Например, <strong>Нептун и Плутон (3:2)</strong>: хотя их орбиты пересекаются в проекции, резонанс устроен так, что когда Плутон пересекает орбиту Нептуна, сам Нептун всегда находится далеко в другой части космоса.</p>
+                    </div>
+                    <div class="mini-card">
+                        <h3>🌀 Резонанс Лапласа</h3>
+                        <p style="font-size:0.9rem; margin:0;">Спутники Юпитера — <strong>Ио, Европа и Ганимед</strong> — связаны тройным резонансом <strong>4:2:1</strong> (ω₁ − 3ω₂ + 2ω₃ = 0). Постоянные гравитационные рывки не дают орбите Ио стать круглой, приливное трение разогревает её недра и вызывает мощнейший вулканизм.</p>
+                    </div>
+                    <div class="mini-card">
+                        <h3>💥 Дестабилизация (Щели)</h3>
+                        <p style="font-size:0.9rem; margin:0;">Если в поясе астероидов объект попадает в резонанс <strong>3:1</strong> или <strong>2:1</strong> с массивным Юпитером, его орбита раскачивается настолько сильно, что астероид выбрасывает из пояса. Так образуются пустые зоны — <strong>щели Кирквуда</strong> (и <strong>щель Кассини</strong> в кольцах Сатурна).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= 3. СИМУЛЯТОР (ПРИМЕРЫ) ================= -->
+    <section id="screen-sim" class="screen">
+        <header class="sim-header">
+            <button class="btn-back" style="padding: 6px 12px; font-size: 0.85rem;" onclick="showScreen('title')">← На главную</button>
+            <div class="tabs" id="system-tabs">
+                <button class="tab-btn active" data-system="trappist">1. TRAPPIST-1</button>
+                <button class="tab-btn" data-system="jupiter">2. Спутники Юпитера</button>
+                <button class="tab-btn" data-system="saturn">3. Спутники Сатурна</button>
+                <button class="tab-btn" data-system="venus_earth">4. Венера и Земля</button>
+                <button class="tab-btn" data-system="neptune_pluto">5. Нептун и Плутон</button>
+                <button class="tab-btn" data-system="free">6. Свободный резонанс</button>
+            </div>
+            <button class="btn-back" style="padding: 6px 12px; font-size: 0.85rem;" onclick="showScreen('theory')">📘 Теория</button>
+        </header>
+
+        <div class="sim-workspace">
+            <div id="canvas-container">
+                <canvas id="simCanvas"></canvas>
+            </div>
+
+            <aside class="sidebar">
+                <div>
+                    <h2 id="system-title" style="font-size: 1.25rem; color: #fff; margin-bottom: 4px;">TRAPPIST-1</h2>
+                    <p id="system-desc" style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.4;">Резонансная цепочка 7 экзопланет</p>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <span>Прошло суток</span>
+                        <strong id="stat-days">0.0</strong>
+                    </div>
+                    <div class="stat-item" style="text-align: right;">
+                        <span>Полных циклов</span>
+                        <strong id="stat-cycles">0.00</strong>
+                    </div>
+                </div>
+
+                <div class="controls-row">
+                    <button class="ctrl-btn" id="btn-pause">Пауза</button>
+                    <button class="ctrl-btn" id="btn-reset">Сброс</button>
+                    <button class="ctrl-btn" id="btn-sound">Звук: Выкл</button>
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        <span>Скорость времени</span>
+                        <strong id="speed-val" style="color:var(--accent)">1.0x</strong>
+                    </label>
+                    <input type="range" id="speed-slider" min="0.1" max="5.0" step="0.1" value="1.0">
+                </div>
+
+                <div class="control-group" id="ecc-mode-group">
+                    <label>Форма орбит (эксцентриситет):</label>
+                    <div class="radio-group">
+                        <div class="radio-btn active" data-ecc="visual">Наглядные</div>
+                        <div class="radio-btn" data-ecc="real">Реальные</div>
+                        <div class="radio-btn" data-ecc="zero">Круги (e=0)</div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="chk-mandala" checked> Орбитальная мандала (линии)
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="chk-flashes" checked> Точки и вспышки сближений
+                    </label>
+                    <label class="checkbox-label" id="habitable-wrap">
+                        <input type="checkbox" id="chk-habitable" checked> Зона жидкой воды
+                    </label>
+                </div>
+
+                <!-- Блок пресетов для Свободного резонанса -->
+                <div class="control-group" id="free-presets-group" style="display: none;">
+                    <label>Быстрые пресеты узоров (соотношение ω):</label>
+                    <div class="presets-grid">
+                        <button class="preset-chip" onclick="applyFreePreset([2, 1], [0.05, 0.35])">2 : 1 (Октава)</button>
+                        <button class="preset-chip" onclick="applyFreePreset([3, 2], [0.05, 0.42])">3 : 2 (Плутино)</button>
+                        <button class="preset-chip" onclick="applyFreePreset([5, 2], [0.1, 0.3])">5 : 2 (Юпитер-Сатурн)</button>
+                        <button class="preset-chip" onclick="applyFreePreset([13, 8], [0.05, 0.15])">13 : 8 (Роза Венеры)</button>
+                        <button class="preset-chip" onclick="applyFreePreset([4, 2, 1], [0.08, 0.18, 0.25])">4 : 2 : 1 (Лаплас)</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        <span>Тела системы</span>
+                        <span style="font-size:0.75rem; color:var(--accent)">Клик — нота</span>
+                    </label>
+                    <div id="bodies-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                    <button class="btn-add-body" id="btn-add-body" style="display: none;" onclick="addFreeBody()">
+                        + Добавить тело в систему
+                    </button>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <script>
+        // ================= НАВИГАЦИЯ МЕЖДУ ЭКРАНАМИ =================
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-' + screenId).classList.add('active');
+            if (screenId === 'sim') {
+                setTimeout(resizeCanvas, 20);
+            }
+        }
+
+        // ================= АУДИО-СИНТЕЗАТОР (Web Audio API) =================
+        let audioCtx = null;
+        let soundEnabled = false;
+        const pentatonicFreqs = [523.25, 440.00, 392.00, 329.63, 293.66, 261.63, 220.00, 196.00];
+
+        function playNote(index, duration = 0.35, volume = 0.12) {
+            if (!soundEnabled) return;
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const freq = pentatonicFreqs[index % pentatonicFreqs.length];
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // ================= ДАННЫЕ ПРЕСЕТОВ =================
+        const SYSTEMS = {
+            trappist: {
+                title: "TRAPPIST-1",
+                desc: "Уникальная резонансная цепочка из 7 землеподобных планет вокруг красного карлика.",
+                starColor: "#ff5733",
+                basePeriod: 1.51,
+                hasHabitable: true,
+                habitableRange: [0.48, 0.78],
+                bodies: [
+                    { name: "TRAPPIST-1b", period: 1.51, realE: 0.006, visE: 0.08, color: "#f87171", ratio: "24" },
+                    { name: "TRAPPIST-1c", period: 2.42, realE: 0.006, visE: 0.10, color: "#fb923c", ratio: "15" },
+                    { name: "TRAPPIST-1d", period: 4.05, realE: 0.008, visE: 0.12, color: "#facc15", ratio: "9" },
+                    { name: "TRAPPIST-1e", period: 6.10, realE: 0.005, visE: 0.09, color: "#4ade80", ratio: "6" },
+                    { name: "TRAPPIST-1f", period: 9.21, realE: 0.010, visE: 0.14, color: "#38bdf8", ratio: "4" },
+                    { name: "TRAPPIST-1g", period: 12.35, realE: 0.002, visE: 0.07, color: "#818cf8", ratio: "3" },
+                    { name: "TRAPPIST-1h", period: 18.77, realE: 0.005, visE: 0.11, color: "#c084fc", ratio: "2" }
+                ]
+            },
+            jupiter: {
+                title: "Спутники Юпитера (Резонанс Лапласа)",
+                desc: "Ио, Европа и Ганимед находятся в строгом орбитальном резонансе 4 : 2 : 1.",
+                starColor: "#eab308",
+                basePeriod: 1.77,
+                hasHabitable: false,
+                bodies: [
+                    { name: "Ио", period: 1.77, realE: 0.004, visE: 0.10, color: "#fde047", ratio: "4" },
+                    { name: "Европа", period: 3.55, realE: 0.009, visE: 0.15, color: "#bae6fd", ratio: "2" },
+                    { name: "Ганимед", period: 7.15, realE: 0.001, visE: 0.08, color: "#94a3b8", ratio: "1" }
+                ]
+            },
+            saturn: {
+                title: "Спутники Сатурна",
+                desc: "Резонансы 2:1 между парами Энцелад–Диона и Мимас–Тефия.",
+                starColor: "#fde68a",
+                basePeriod: 0.94,
+                hasHabitable: false,
+                bodies: [
+                    { name: "Мимас", period: 0.94, realE: 0.02, visE: 0.14, color: "#cbd5e1", ratio: "4" },
+                    { name: "Энцелад", period: 1.37, realE: 0.005, visE: 0.09, color: "#ffffff", ratio: "3" },
+                    { name: "Тефия", period: 1.89, realE: 0.001, visE: 0.06, color: "#93c5fd", ratio: "2" },
+                    { name: "Диона", period: 2.74, realE: 0.002, visE: 0.08, color: "#c4b5fd", ratio: "1.5" }
+                ]
+            },
+            venus_earth: {
+                title: "Венера и Земля (Роза Венеры)",
+                desc: "Резонанс 13 : 8. За 8 земных лет Венера делает 13 оборотов, рисуя 5-лепестковую розу.",
+                starColor: "#fbbf24",
+                basePeriod: 224.7,
+                hasHabitable: true,
+                habitableRange: [0.75, 0.98],
+                bodies: [
+                    { name: "Венера", period: 224.7, realE: 0.007, visE: 0.08, color: "#fcd34d", ratio: "13" },
+                    { name: "Земля", period: 365.25, realE: 0.017, visE: 0.15, color: "#38bdf8", ratio: "8" }
+                ]
+            },
+            neptune_pluto: {
+                title: "Нептун и Плутон (Плутино)",
+                desc: "Резонанс 3 : 2. Сильно вытянутая орбита Плутона пересекает орбиту Нептуна, но они никогда не сталкиваются.",
+                starColor: "#fbbf24",
+                basePeriod: 60190,
+                hasHabitable: false,
+                bodies: [
+                    { name: "Нептун", period: 60190, realE: 0.01, visE: 0.05, color: "#3b82f6", ratio: "3" },
+                    { name: "Плутон", period: 90560, realE: 0.25, visE: 0.42, color: "#d8b4fe", ratio: "2" }
+                ]
+            },
+            free: {
+                title: "Свободный резонанс (Конструктор)",
+                desc: "Добавляйте тела, меняйте относительную угловую скорость (ω) и эксцентриситет каждой орбиты.",
+                starColor: "#38bdf8",
+                basePeriod: 10,
+                hasHabitable: false,
+                isFree: true,
+                bodies: [
+                    { name: "Тело A", revs: 3, e: 0.08, color: "#38bdf8" },
+                    { name: "Тело B", revs: 2, e: 0.35, color: "#f472b6" }
+                ]
+            }
+        };
+
+        const FREE_PALETTE = ["#38bdf8", "#f472b6", "#4ade80", "#facc15", "#c084fc", "#fb923c", "#2dd4bf"];
+        const BODY_NAMES = ["A", "B", "C", "D", "E", "F", "G"];
+
+        // ================= СОСТОЯНИЕ СИМУЛЯТОРА =================
+        let currentSystemKey = "trappist";
+        let activeBodies = [];
+        let eccMode = "visual";
+        let isPaused = false;
+        let timeSpeed = 1.0;
+        let simDays = 0;
+        let mandalaLines = [];
+        let flashes = [];
+        let lastConjunctionStates = {};
+
+        const canvas = document.getElementById("simCanvas");
+        const ctx = canvas.getContext("2d");
+
+        function resizeCanvas() {
+            const container = document.getElementById("canvas-container");
+            if (!container || container.clientWidth === 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = container.clientWidth * dpr;
+            canvas.height = container.clientHeight * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener("resize", resizeCanvas);
+
+        function loadSystem(key) {
+            currentSystemKey = key;
+            const sys = SYSTEMS[key];
+
+            document.getElementById("system-title").textContent = sys.title;
+            document.getElementById("system-desc").textContent = sys.desc;
+
+            const isFree = !!sys.isFree;
+            document.getElementById("ecc-mode-group").style.display = isFree ? "none" : "flex";
+            document.getElementById("free-presets-group").style.display = isFree ? "flex" : "none";
+            document.getElementById("btn-add-body").style.display = isFree ? "block" : "none";
+            document.getElementById("habitable-wrap").style.display = sys.hasHabitable ? "flex" : "none";
+
+            rebuildActiveBodies();
+            resetSim();
+            renderBodiesUI();
+        }
+
+        function rebuildActiveBodies() {
+            const sys = SYSTEMS[currentSystemKey];
+            if (sys.isFree) {
+                const cycleDays = 30;
+                const sorted = [...sys.bodies].sort((a, b) => b.revs - a.revs);
+                const minPeriod = cycleDays / sorted[0].revs;
+
+                activeBodies = sorted.map((b) => {
+                    const period = cycleDays / b.revs;
+                    const aRatio = Math.pow(period / minPeriod, 2 / 3);
+                    return {
+                        name: b.name,
+                        period: period,
+                        e: b.e,
+                        color: b.color,
+                        revs: b.revs,
+                        aRatio: aRatio,
+                        angle: 0,
+                        rawIndex: sys.bodies.indexOf(b)
+                    };
+                });
+            } else {
+                const minPeriod = sys.bodies[0].period;
+                activeBodies = sys.bodies.map((b, idx) => {
+                    let e = 0;
+                    if (eccMode === "visual") e = b.visE;
+                    else if (eccMode === "real") e = b.realE;
+
+                    const aRatio = Math.pow(b.period / minPeriod, 2 / 3);
+                    return {
+                        name: b.name,
+                        period: b.period,
+                        e: e,
+                        color: b.color,
+                        ratio: b.ratio,
+                        aRatio: aRatio,
+                        angle: 0,
+                        rawIndex: idx
+                    };
+                });
+            }
+        }
+
+        function resetSim() {
+            simDays = 0;
+            mandalaLines = [];
+            flashes = [];
+            lastConjunctionStates = {};
+            activeBodies.forEach(b => b.angle = 0);
+        }
+
+        // ================= УПРАВЛЕНИЕ СВОБОДНЫМ РЕЗОНАНСОМ =================
+        function addFreeBody() {
+            const sys = SYSTEMS.free;
+            if (sys.bodies.length >= 6) return;
+            const idx = sys.bodies.length;
+            const lastRevs = sys.bodies[sys.bodies.length - 1].revs;
+            sys.bodies.push({
+                name: "Тело " + BODY_NAMES[idx],
+                revs: Math.max(1, lastRevs - 1),
+                e: 0.15,
+                color: FREE_PALETTE[idx % FREE_PALETTE.length]
+            });
+            rebuildActiveBodies();
+            resetSim();
+            renderBodiesUI();
+        }
+
+        function removeFreeBody(rawIdx) {
+            const sys = SYSTEMS.free;
+            if (sys.bodies.length <= 2) return;
+            sys.bodies.splice(rawIdx, 1);
+            rebuildActiveBodies();
+            resetSim();
+            renderBodiesUI();
+        }
+
+        function updateFreeBody(rawIdx, field, val) {
+            SYSTEMS.free.bodies[rawIdx][field] = parseFloat(val);
+            rebuildActiveBodies();
+            if (field === "revs") resetSim();
+            renderBodiesUI(false);
+        }
+
+        function applyFreePreset(revsArr, eccArr) {
+            SYSTEMS.free.bodies = revsArr.map((r, i) => ({
+                name: "Тело " + BODY_NAMES[i],
+                revs: r,
+                e: eccArr[i] !== undefined ? eccArr[i] : 0.1,
+                color: FREE_PALETTE[i % FREE_PALETTE.length]
+            }));
+            rebuildActiveBodies();
+            resetSim();
+            renderBodiesUI();
+        }
+
+        // ================= РЕНДЕР ПРАВОЙ ПАНЕЛИ ТЕЛ =================
+        function renderBodiesUI(fullRebuild = true) {
+            const list = document.getElementById("bodies-list");
+            const isFree = !!SYSTEMS[currentSystemKey].isFree;
+
+            if (!fullRebuild && isFree) {
+                SYSTEMS.free.bodies.forEach((b, i) => {
+                    const revSpan = document.getElementById(`rev-val-${i}`);
+                    const eccSpan = document.getElementById(`ecc-val-${i}`);
+                    if (revSpan) revSpan.textContent = b.revs;
+                    if (eccSpan) eccSpan.textContent = b.e.toFixed(2);
+                });
+                return;
+            }
+
+            list.innerHTML = "";
+            if (isFree) {
+                SYSTEMS.free.bodies.forEach((b, i) => {
+                    const card = document.createElement("div");
+                    card.className = "body-card";
+                    card.innerHTML = `
+                        <div class="body-header" onclick="playNote(${i})">
+                            <div class="body-title">
+                                <span class="color-dot" style="background:${b.color}; box-shadow:0 0 8px ${b.color}"></span>
+                                <span>${b.name}</span>
+                            </div>
+                            ${SYSTEMS.free.bodies.length > 2 ? `<button class="btn-remove" onclick="event.stopPropagation(); removeFreeBody(${i})">✕</button>` : ''}
+                        </div>
+                        <div style="font-size:0.78rem; color:var(--text-muted); display:flex; justify-content:space-between;">
+                            <span>Обороты за цикл (ω):</span>
+                            <strong id="rev-val-${i}" style="color:#fff">${b.revs}</strong>
+                        </div>
+                        <input type="range" min="1" max="15" step="1" value="${b.revs}" oninput="updateFreeBody(${i}, 'revs', this.value)">
+                        <div style="font-size:0.78rem; color:var(--text-muted); display:flex; justify-content:space-between;">
+                            <span>Вытянутость (e):</span>
+                            <strong id="ecc-val-${i}" style="color:var(--accent)">${b.e.toFixed(2)}</strong>
+                        </div>
+                        <input type="range" min="0" max="0.80" step="0.01" value="${b.e}" oninput="updateFreeBody(${i}, 'e', this.value)">
+                    `;
+                    list.appendChild(card);
+                });
+                document.getElementById("btn-add-body").style.display = SYSTEMS.free.bodies.length >= 6 ? "none" : "block";
+            } else {
+                activeBodies.forEach((b, i) => {
+                    const card = document.createElement("div");
+                    card.className = "body-card";
+                    card.innerHTML = `
+                        <div class="body-header" onclick="playNote(${i})">
+                            <div class="body-title">
+                                <span class="color-dot" style="background:${b.color}; box-shadow:0 0 8px ${b.color}"></span>
+                                <span>${b.name}</span>
+                            </div>
+                            <span style="font-size:0.78rem; color:var(--accent)">e = ${b.e.toFixed(3)}</span>
+                        </div>
+                        <div style="font-size:0.75rem; color:var(--text-muted); display:flex; justify-content:space-between;">
+                            <span>Период: ${b.period} сут.</span>
+                            <span>Доля ω: ${b.ratio}</span>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+            }
+        }
+
+        // ================= МАТЕМАТИКА ОРБИТ И ОТРИСОВКА =================
+        function solveKepler(M, e) {
+            let E = M;
+            for (let i = 0; i < 6; i++) {
+                E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+            }
+            return E;
+        }
+
+        function getPlanetPosition(body, scalePx, cx, cy) {
+            const a = body.aRatio * scalePx;
+            const e = body.e;
+            const b = a * Math.sqrt(1 - e * e);
+            const c = a * e;
+
+            const E = solveKepler(body.angle, e);
+            const x = cx + (a * Math.cos(E) - c);
+            const y = cy + (b * Math.sin(E));
+            const trueAngle = Math.atan2(y - cy, x - cx);
+
+            return { x, y, a, b, c, trueAngle };
+        }
+
+        let lastTime = performance.now();
+
+        function animate(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.1);
+            lastTime = now;
+
+            const container = document.getElementById("canvas-container");
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+
+            if (w > 0 && h > 0 && activeBodies.length > 0) {
+                const cx = w / 2;
+                const cy = h / 2;
+                ctx.clearRect(0, 0, w, h);
+
+                const maxARatio = Math.max(...activeBodies.map(b => b.aRatio * (1 + b.e)));
+                const maxRadiusPx = Math.min(w, h) * 0.43;
+                const scalePx = maxRadiusPx / maxARatio;
+
+                const sys = SYSTEMS[currentSystemKey];
+                if (sys.hasHabitable && document.getElementById("chk-habitable").checked) {
+                    const rIn = maxRadiusPx * sys.habitableRange[0];
+                    const rOut = maxRadiusPx * sys.habitableRange[1];
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, rOut, 0, Math.PI * 2);
+                    ctx.arc(cx, cy, rIn, 0, Math.PI * 2, true);
+                    ctx.fillStyle = "rgba(34, 197, 94, 0.08)";
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                if (!isPaused) {
+                    const daysPerSec = sys.basePeriod * 0.5 * timeSpeed;
+                    simDays += dt * daysPerSec;
+
+                    activeBodies.forEach(body => {
+                        const prevRev = Math.floor(body.angle / (Math.PI * 2));
+                        body.angle += (dt * daysPerSec / body.period) * Math.PI * 2;
+                        const currRev = Math.floor(body.angle / (Math.PI * 2));
+                        if (currRev > prevRev) {
+                            playNote(body.rawIndex, 0.25, 0.08);
+                        }
+                    });
+
+                    document.getElementById("stat-days").textContent = simDays.toFixed(1);
+                    const outerPeriod = activeBodies[activeBodies.length - 1].period;
+                    document.getElementById("stat-cycles").textContent = (simDays / outerPeriod).toFixed(2);
+                }
+
+                const positions = activeBodies.map(b => ({
+                    body: b,
+                    pos: getPlanetPosition(b, scalePx, cx, cy)
+                }));
+
+                // Отрисовка орбит
+                positions.forEach(({ body, pos }) => {
+                    ctx.beginPath();
+                    ctx.ellipse(cx - pos.c, cy, pos.a, pos.b, 0, 0, Math.PI * 2);
+                    ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                });
+
+                // Проверка сближений между соседними телами
+                const showMandala = document.getElementById("chk-mandala").checked;
+                const showFlashes = document.getElementById("chk-flashes").checked;
+
+                for (let i = 0; i < positions.length - 1; i++) {
+                    const p1 = positions[i];
+                    const p2 = positions[i + 1];
+                    let diff = Math.abs(p1.pos.trueAngle - p2.pos.trueAngle);
+                    if (diff > Math.PI) diff = 2 * Math.PI - diff;
+
+                    const pairKey = `${i}-${i+1}`;
+                    const isAligned = diff < 0.08;
+
+                    if (isAligned && !lastConjunctionStates[pairKey] && !isPaused) {
+                        lastConjunctionStates[pairKey] = true;
+                        mandalaLines.push({
+                            x1: p1.pos.x, y1: p1.pos.y,
+                            x2: p2.pos.x, y2: p2.pos.y,
+                            color: p1.body.color
+                        });
+                        if (mandalaLines.length > 600) mandalaLines.shift();
+
+                        flashes.push({
+                            x: (p1.pos.x + p2.pos.x) / 2,
+                            y: (p1.pos.y + p2.pos.y) / 2,
+                            alpha: 1.0,
+                            color: p1.body.color
+                        });
+                        playNote(i, 0.4, 0.14);
+                    } else if (!isAligned) {
+                        lastConjunctionStates[pairKey] = false;
+                    }
+                }
+
+                // Линии мандалы
+                if (showMandala) {
+                    mandalaLines.forEach(line => {
+                        ctx.beginPath();
+                        ctx.moveTo(line.x1, line.y1);
+                        ctx.lineTo(line.x2, line.y2);
+                        ctx.strokeStyle = line.color + "44";
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    });
+                }
+
+                // Вспышки сближений
+                if (showFlashes) {
+                    for (let i = flashes.length - 1; i >= 0; i--) {
+                        const f = flashes[i];
+                        ctx.beginPath();
+                        ctx.arc(f.x, f.y, 12 * (1.2 - f.alpha), 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha * 0.75})`;
+                        ctx.fill();
+                        if (!isPaused) f.alpha -= dt * 1.5;
+                        if (f.alpha <= 0) flashes.splice(i, 1);
+                    }
+                }
+
+                // Центральная звезда
+                const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 24);
+                grad.addColorStop(0, "#ffffff");
+                grad.addColorStop(0.4, sys.starColor);
+                grad.addColorStop(1, "transparent");
+                ctx.beginPath();
+                ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // Планеты
+                positions.forEach(({ body, pos }) => {
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = body.color;
+                    ctx.shadowColor = body.color;
+                    ctx.shadowBlur = 12;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+
+                    ctx.fillStyle = "#e2e8f0";
+                    ctx.font = "11px sans-serif";
+                    ctx.fillText(body.name, pos.x + 9, pos.y + 4);
+                });
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // ================= ОБРАБОТЧИКИ СОБЫТИЙ =================
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                loadSystem(btn.dataset.system);
+            });
+        });
+
+        document.querySelectorAll(".radio-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".radio-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                eccMode = btn.dataset.ecc;
+                rebuildActiveBodies();
+                resetSim();
+                renderBodiesUI();
+            });
+        });
+
+        document.getElementById("btn-pause").addEventListener("click", function() {
+            isPaused = !isPaused;
+            this.textContent = isPaused ? "Продолжить" : "Пауза";
+        });
+
+        document.getElementById("btn-reset").addEventListener("click", resetSim);
+
+        document.getElementById("btn-sound").addEventListener("click", function() {
+            soundEnabled = !soundEnabled;
+            this.textContent = soundEnabled ? "Звук: Вкл" : "Звук: Выкл";
+            this.classList.toggle("active-sound", soundEnabled);
+            if (soundEnabled) playNote(0);
+        });
+
+        document.getElementById("speed-slider").addEventListener("input", function() {
+            timeSpeed = parseFloat(this.value);
+            document.getElementById("speed-val").textContent = timeSpeed.toFixed(1) + "x";
+        });
+
+        // Старт
+        loadSystem("trappist");
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
